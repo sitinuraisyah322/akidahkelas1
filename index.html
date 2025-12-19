@@ -1,0 +1,1157 @@
+<!doctype html>
+<html lang="id" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Belajar Akidah MI - Kelas 1</title>
+  <script src="/_sdk/data_sdk.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      box-sizing: border-box;
+    }
+    
+    @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap');
+    
+    * {
+      font-family: 'Nunito', sans-serif;
+    }
+    
+    .bounce-in {
+      animation: bounceIn 0.6s ease-out;
+    }
+    
+    @keyframes bounceIn {
+      0% { transform: scale(0.3); opacity: 0; }
+      50% { transform: scale(1.05); }
+      70% { transform: scale(0.9); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    
+    .slide-in {
+      animation: slideIn 0.5s ease-out;
+    }
+    
+    @keyframes slideIn {
+      from { transform: translateY(30px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    
+    .btn-hover {
+      transition: all 0.3s ease;
+    }
+    
+    .btn-hover:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+    }
+    
+    .btn-hover:active {
+      transform: translateY(-1px);
+    }
+    
+    .card-hover {
+      transition: all 0.3s ease;
+    }
+    
+    .card-hover:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(0,0,0,0.1);
+    }
+    
+    .quiz-option {
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+    
+    .quiz-option:hover {
+      transform: scale(1.02);
+      background: linear-gradient(135deg, #E0F2FE 0%, #DBEAFE 100%);
+    }
+    
+    .quiz-option.correct {
+      background: linear-gradient(135deg, #D1FAE5 0%, #A7F3D0 100%);
+      border-color: #10B981;
+    }
+    
+    .quiz-option.wrong {
+      background: linear-gradient(135deg, #FEE2E2 0%, #FECACA 100%);
+      border-color: #EF4444;
+    }
+    
+    .star-animation {
+      animation: twinkle 1s ease-in-out infinite;
+    }
+    
+    @keyframes twinkle {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(1.2); }
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+ </head>
+ <body class="h-full">
+  <div id="app" class="w-full h-full overflow-auto" style="background: linear-gradient(135deg, #FEF3C7 0%, #FDE68A 50%, #FCD34D 100%);"><!-- Loading state -->
+   <div id="loading" class="flex items-center justify-center" style="min-height: 100%;">
+    <div class="text-center">
+     <div class="text-6xl mb-4 bounce-in">
+      📚
+     </div>
+     <div class="text-2xl font-bold" style="color: #7C3AED;">
+      Memuat...
+     </div>
+    </div>
+   </div><!-- Main content (will be populated by JavaScript) -->
+   <div id="content" style="display: none;"></div>
+  </div>
+  <script>
+    // Configuration
+    const defaultConfig = {
+      site_title: "Belajar Akidah Itu Menyenangkan! 🌟",
+      welcome_text: "Selamat datang adik-adik! Mari belajar akidah dengan cara yang menyenangkan 🎉",
+      footer_text: "© 2024 Website Pembelajaran Akidah MI - Dibuat dengan ❤️",
+      background_color: "#FEF3C7",
+      primary_color: "#7C3AED",
+      secondary_color: "#FFFFFF",
+      text_color: "#1F2937",
+      button_color: "#10B981",
+      font_family: "Nunito",
+      font_size: 16
+    };
+    
+    // State management
+    let allRecords = [];
+    let currentPage = 'home';
+    let currentBabId = null;
+    let currentQuizBabId = null;
+    let quizScore = 0;
+    let quizTotal = 0;
+    let quizAnswered = [];
+    let isAdmin = false;
+    let recordCount = 0;
+    
+    // Reference data for chapters
+    const referenceChapters = [
+      {
+        id: 'bab1',
+        title: 'Rukun Iman',
+        emoji: '🕌',
+        order: 1
+      },
+      {
+        id: 'bab2',
+        title: 'Kalimat Syahadat',
+        emoji: '☪️',
+        order: 2
+      }
+    ];
+    
+    // Data handler for Data SDK
+    const dataHandler = {
+      onDataChanged(data) {
+        allRecords = data;
+        recordCount = data.length;
+        renderCurrentPage();
+      }
+    };
+    
+    // Initialize Data SDK
+    async function initializeApp() {
+      const initResult = await window.dataSdk.init(dataHandler);
+      
+      if (!initResult.isOk) {
+        document.getElementById('loading').innerHTML = `
+          <div class="text-center p-8">
+            <div class="text-4xl mb-4">😔</div>
+            <div class="text-xl font-bold" style="color: #EF4444;">Gagal memuat aplikasi</div>
+            <div class="mt-2" style="color: #6B7280;">Silakan muat ulang halaman</div>
+          </div>
+        `;
+        return;
+      }
+      
+      document.getElementById('loading').style.display = 'none';
+      document.getElementById('content').style.display = 'block';
+      renderCurrentPage();
+    }
+    
+    // Element SDK implementation
+    async function onConfigChange(config) {
+      const baseSize = config.font_size || defaultConfig.font_size;
+      const customFont = config.font_family || defaultConfig.font_family;
+      const baseFontStack = 'Nunito, sans-serif';
+      
+      document.documentElement.style.setProperty('--font-family', `${customFont}, ${baseFontStack}`);
+      document.documentElement.style.setProperty('--font-size-base', `${baseSize}px`);
+      document.documentElement.style.setProperty('--font-size-large', `${baseSize * 1.5}px`);
+      document.documentElement.style.setProperty('--font-size-xlarge', `${baseSize * 2}px`);
+      document.documentElement.style.setProperty('--font-size-small', `${baseSize * 0.875}px`);
+      
+      renderCurrentPage();
+    }
+    
+    function mapToCapabilities(config) {
+      return {
+        recolorables: [
+          {
+            get: () => config.background_color || defaultConfig.background_color,
+            set: (value) => {
+              config.background_color = value;
+              if (window.elementSdk) {
+                window.elementSdk.setConfig({ background_color: value });
+              }
+            }
+          },
+          {
+            get: () => config.primary_color || defaultConfig.primary_color,
+            set: (value) => {
+              config.primary_color = value;
+              if (window.elementSdk) {
+                window.elementSdk.setConfig({ primary_color: value });
+              }
+            }
+          },
+          {
+            get: () => config.secondary_color || defaultConfig.secondary_color,
+            set: (value) => {
+              config.secondary_color = value;
+              if (window.elementSdk) {
+                window.elementSdk.setConfig({ secondary_color: value });
+              }
+            }
+          },
+          {
+            get: () => config.text_color || defaultConfig.text_color,
+            set: (value) => {
+              config.text_color = value;
+              if (window.elementSdk) {
+                window.elementSdk.setConfig({ text_color: value });
+              }
+            }
+          },
+          {
+            get: () => config.button_color || defaultConfig.button_color,
+            set: (value) => {
+              config.button_color = value;
+              if (window.elementSdk) {
+                window.elementSdk.setConfig({ button_color: value });
+              }
+            }
+          }
+        ],
+        borderables: [],
+        fontEditable: {
+          get: () => config.font_family || defaultConfig.font_family,
+          set: (value) => {
+            config.font_family = value;
+            if (window.elementSdk) {
+              window.elementSdk.setConfig({ font_family: value });
+            }
+          }
+        },
+        fontSizeable: {
+          get: () => config.font_size || defaultConfig.font_size,
+          set: (value) => {
+            config.font_size = value;
+            if (window.elementSdk) {
+              window.elementSdk.setConfig({ font_size: value });
+            }
+          }
+        }
+      };
+    }
+    
+    function mapToEditPanelValues(config) {
+      return new Map([
+        ['site_title', config.site_title || defaultConfig.site_title],
+        ['welcome_text', config.welcome_text || defaultConfig.welcome_text],
+        ['footer_text', config.footer_text || defaultConfig.footer_text]
+      ]);
+    }
+    
+    // Initialize Element SDK
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange,
+        mapToCapabilities,
+        mapToEditPanelValues
+      });
+    }
+    
+    // Render functions
+    function renderCurrentPage() {
+      const config = window.elementSdk ? window.elementSdk.config : defaultConfig;
+      
+      const content = document.getElementById('content');
+      const bgColor = config.background_color || defaultConfig.background_color;
+      const primaryColor = config.primary_color || defaultConfig.primary_color;
+      const secondaryColor = config.secondary_color || defaultConfig.secondary_color;
+      const textColor = config.text_color || defaultConfig.text_color;
+      const buttonColor = config.button_color || defaultConfig.button_color;
+      
+      document.getElementById('app').style.background = `linear-gradient(135deg, ${bgColor} 0%, ${bgColor}E6 50%, ${bgColor}CC 100%)`;
+      
+      if (currentPage === 'home') {
+        content.innerHTML = renderHome(config, primaryColor, secondaryColor, textColor, buttonColor);
+      } else if (currentPage === 'materi') {
+        content.innerHTML = renderMateri(config, primaryColor, secondaryColor, textColor, buttonColor);
+      } else if (currentPage === 'bab') {
+        content.innerHTML = renderBab(config, primaryColor, secondaryColor, textColor, buttonColor);
+      } else if (currentPage === 'quiz') {
+        content.innerHTML = renderQuiz(config, primaryColor, secondaryColor, textColor, buttonColor);
+      } else if (currentPage === 'bantuan') {
+        content.innerHTML = renderBantuan(config, primaryColor, secondaryColor, textColor, buttonColor);
+      } else if (currentPage === 'admin-login') {
+        content.innerHTML = renderAdminLogin(config, primaryColor, secondaryColor, textColor, buttonColor);
+      } else if (currentPage === 'admin') {
+        content.innerHTML = renderAdmin(config, primaryColor, secondaryColor, textColor, buttonColor);
+      }
+    }
+    
+    function renderHome(config, primaryColor, secondaryColor, textColor, buttonColor) {
+      const siteTitle = config.site_title || defaultConfig.site_title;
+      const welcomeText = config.welcome_text || defaultConfig.welcome_text;
+      const footerText = config.footer_text || defaultConfig.footer_text;
+      
+      return `
+        <div class="w-full" style="min-height: 100%; padding: 20px;">
+          <div style="max-width: 1200px; margin: 0 auto;">
+            <!-- Header -->
+            <div class="text-center mb-8 bounce-in">
+              <div class="text-6xl mb-4">📚</div>
+              <h1 class="text-4xl md:text-5xl font-bold mb-4" style="color: ${primaryColor};">
+                ${siteTitle}
+              </h1>
+              <p class="text-xl md:text-2xl" style="color: ${textColor};">
+                ${welcomeText}
+              </p>
+            </div>
+            
+            <!-- Main Menu -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+              <button onclick="navigateTo('materi')" class="btn-hover p-8 rounded-3xl text-center shadow-lg" style="background: ${secondaryColor};">
+                <div class="text-6xl mb-4">📘</div>
+                <div class="text-3xl font-bold" style="color: ${primaryColor};">Materi</div>
+                <div class="text-lg mt-2" style="color: ${textColor};">Belajar Rukun Iman & Syahadat</div>
+              </button>
+              
+              <button onclick="navigateTo('bantuan')" class="btn-hover p-8 rounded-3xl text-center shadow-lg" style="background: ${secondaryColor};">
+                <div class="text-6xl mb-4">❓</div>
+                <div class="text-3xl font-bold" style="color: ${primaryColor};">Bantuan</div>
+                <div class="text-lg mt-2" style="color: ${textColor};">Cara menggunakan website</div>
+              </button>
+            </div>
+            
+            <!-- Admin Button -->
+            <div class="text-center mb-8">
+              <button onclick="navigateTo('admin-login')" class="btn-hover px-8 py-4 rounded-2xl shadow-lg text-xl font-bold" style="background: ${textColor}; color: ${secondaryColor};">
+                🔐 Admin
+              </button>
+            </div>
+            
+            <!-- Footer -->
+            <div class="text-center mt-12 p-4 rounded-2xl" style="background: ${secondaryColor};">
+              <p style="color: ${textColor};">${footerText}</p>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+    
+    function renderMateri(config, primaryColor, secondaryColor, textColor, buttonColor) {
+      return `
+        <div class="w-full" style="min-height: 100%; padding: 20px;">
+          <div style="max-width: 1200px; margin: 0 auto;">
+            <!-- Header -->
+            <div class="mb-8 slide-in">
+              <button onclick="navigateTo('home')" class="btn-hover px-6 py-3 rounded-xl shadow-lg mb-6 text-lg font-bold" style="background: ${secondaryColor}; color: ${primaryColor};">
+                ← Kembali ke Beranda
+              </button>
+              
+              <h1 class="text-4xl md:text-5xl font-bold mb-4 text-center" style="color: ${primaryColor};">
+                📚 Pilih Materi Belajar
+              </h1>
+            </div>
+            
+            <!-- Chapters -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+              ${referenceChapters.map(chapter => `
+                <div class="card-hover p-8 rounded-3xl shadow-lg" style="background: ${secondaryColor};">
+                  <div class="text-center">
+                    <div class="text-7xl mb-4">${chapter.emoji}</div>
+                    <h2 class="text-3xl font-bold mb-4" style="color: ${primaryColor};">
+                      ${chapter.title}
+                    </h2>
+                    <div class="flex flex-col gap-3">
+                      <button onclick="viewBab('${chapter.id}')" class="btn-hover px-6 py-4 rounded-xl shadow text-xl font-bold" style="background: ${buttonColor}; color: ${secondaryColor};">
+                        📖 Baca Materi
+                      </button>
+                      <button onclick="startQuiz('${chapter.id}')" class="btn-hover px-6 py-4 rounded-xl shadow text-xl font-bold" style="background: ${primaryColor}; color: ${secondaryColor};">
+                        🧩 Kerjakan Kuis
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+    
+    function renderBab(config, primaryColor, secondaryColor, textColor, buttonColor) {
+      const chapter = referenceChapters.find(c => c.id === currentBabId);
+      if (!chapter) return '';
+      
+      const materials = allRecords
+        .filter(r => r.type === 'material' && r.bab_id === currentBabId)
+        .sort((a, b) => a.order - b.order);
+      
+      return `
+        <div class="w-full" style="min-height: 100%; padding: 20px;">
+          <div style="max-width: 900px; margin: 0 auto;">
+            <!-- Header -->
+            <div class="mb-8 slide-in">
+              <button onclick="navigateTo('materi')" class="btn-hover px-6 py-3 rounded-xl shadow-lg mb-6 text-lg font-bold" style="background: ${secondaryColor}; color: ${primaryColor};">
+                ← Kembali ke Daftar Materi
+              </button>
+              
+              <div class="text-center mb-6">
+                <div class="text-7xl mb-4">${chapter.emoji}</div>
+                <h1 class="text-4xl md:text-5xl font-bold" style="color: ${primaryColor};">
+                  ${chapter.title}
+                </h1>
+              </div>
+            </div>
+            
+            <!-- Materials -->
+            ${materials.length === 0 ? `
+              <div class="p-12 rounded-3xl text-center shadow-lg" style="background: ${secondaryColor};">
+                <div class="text-6xl mb-4">📝</div>
+                <p class="text-2xl font-bold" style="color: ${textColor};">
+                  Belum ada materi untuk bab ini
+                </p>
+                ${isAdmin ? `
+                  <p class="text-lg mt-2" style="color: ${textColor};">
+                    Silakan tambahkan materi melalui halaman Admin
+                  </p>
+                ` : ''}
+              </div>
+            ` : materials.map((material, index) => `
+              <div class="slide-in mb-6 p-8 rounded-3xl shadow-lg" style="background: ${secondaryColor}; animation-delay: ${index * 0.1}s;">
+                <div class="flex items-start gap-6">
+                  <div class="text-6xl flex-shrink-0">${material.image_emoji || '📖'}</div>
+                  <div class="flex-1">
+                    <h2 class="text-3xl font-bold mb-4" style="color: ${primaryColor};">
+                      ${material.title}
+                    </h2>
+                    <div class="text-xl leading-relaxed whitespace-pre-wrap" style="color: ${textColor};">
+                      ${material.content}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+            
+            <!-- Quiz Button -->
+            <div class="text-center mt-8">
+              <button onclick="startQuiz('${currentBabId}')" class="btn-hover px-12 py-6 rounded-2xl shadow-lg text-2xl font-bold" style="background: ${buttonColor}; color: ${secondaryColor};">
+                🧩 Kerjakan Kuis ${chapter.title}
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+    
+    function renderQuiz(config, primaryColor, secondaryColor, textColor, buttonColor) {
+      const chapter = referenceChapters.find(c => c.id === currentQuizBabId);
+      if (!chapter) return '';
+      
+      const questions = allRecords
+        .filter(r => r.type === 'question' && r.bab_id === currentQuizBabId)
+        .sort((a, b) => a.order - b.order);
+      
+      if (questions.length === 0) {
+        return `
+          <div class="w-full" style="min-height: 100%; padding: 20px;">
+            <div style="max-width: 900px; margin: 0 auto;">
+              <div class="slide-in">
+                <button onclick="navigateTo('materi')" class="btn-hover px-6 py-3 rounded-xl shadow-lg mb-6 text-lg font-bold" style="background: ${secondaryColor}; color: ${primaryColor};">
+                  ← Kembali
+                </button>
+                
+                <div class="p-12 rounded-3xl text-center shadow-lg" style="background: ${secondaryColor};">
+                  <div class="text-6xl mb-4">🧩</div>
+                  <h1 class="text-3xl font-bold mb-4" style="color: ${primaryColor};">
+                    Belum Ada Kuis
+                  </h1>
+                  <p class="text-xl" style="color: ${textColor};">
+                    Kuis untuk ${chapter.title} belum tersedia
+                  </p>
+                  ${isAdmin ? `
+                    <p class="text-lg mt-4" style="color: ${textColor};">
+                      Silakan tambahkan soal kuis melalui halaman Admin
+                    </p>
+                  ` : ''}
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+      
+      return `
+        <div class="w-full" style="min-height: 100%; padding: 20px;">
+          <div style="max-width: 900px; margin: 0 auto;">
+            <!-- Header -->
+            <div class="mb-8 slide-in">
+              <button onclick="navigateTo('materi')" class="btn-hover px-6 py-3 rounded-xl shadow-lg mb-6 text-lg font-bold" style="background: ${secondaryColor}; color: ${primaryColor};">
+                ← Kembali
+              </button>
+              
+              <div class="text-center">
+                <div class="text-6xl mb-4">🧩</div>
+                <h1 class="text-4xl font-bold mb-2" style="color: ${primaryColor};">
+                  Kuis: ${chapter.title}
+                </h1>
+                <p class="text-2xl font-bold" style="color: ${textColor};">
+                  Skor: <span id="quiz-score">${quizScore}</span> / ${questions.length}
+                </p>
+              </div>
+            </div>
+            
+            <!-- Questions -->
+            <div class="space-y-6">
+              ${questions.map((question, index) => {
+                const options = question.options ? question.options.split('|') : [];
+                const isAnswered = quizAnswered.includes(question.id);
+                
+                return `
+                  <div class="slide-in p-8 rounded-3xl shadow-lg" style="background: ${secondaryColor}; animation-delay: ${index * 0.1}s;">
+                    <div class="flex items-start gap-4 mb-6">
+                      <div class="text-3xl font-bold flex-shrink-0" style="color: ${primaryColor};">
+                        ${index + 1}.
+                      </div>
+                      <h3 class="text-2xl font-bold" style="color: ${textColor};">
+                        ${question.question}
+                      </h3>
+                    </div>
+                    
+                    <div class="space-y-3" id="question-${question.id}">
+                      ${options.map((option, optIndex) => `
+                        <button 
+                          onclick="answerQuestion('${question.id}', '${option}', '${question.correct_answer}', '${question.feedback_correct}', '${question.feedback_wrong}')"
+                          class="quiz-option w-full p-6 rounded-2xl text-left text-xl font-semibold border-4 ${isAnswered ? 'opacity-50 cursor-not-allowed' : ''}"
+                          style="background: ${secondaryColor}; border-color: ${primaryColor}; color: ${textColor};"
+                          ${isAnswered ? 'disabled' : ''}
+                        >
+                          <span class="text-2xl mr-3">${String.fromCharCode(65 + optIndex)}.</span>
+                          ${option}
+                        </button>
+                      `).join('')}
+                    </div>
+                    
+                    <div id="feedback-${question.id}" class="mt-6" style="display: none;"></div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+            
+            <!-- Restart Button -->
+            <div class="text-center mt-8">
+              <button onclick="restartQuiz()" class="btn-hover px-12 py-6 rounded-2xl shadow-lg text-2xl font-bold" style="background: ${primaryColor}; color: ${secondaryColor};">
+                🔄 Ulang Kuis
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+    
+    function renderBantuan(config, primaryColor, secondaryColor, textColor, buttonColor) {
+      return `
+        <div class="w-full" style="min-height: 100%; padding: 20px;">
+          <div style="max-width: 900px; margin: 0 auto;">
+            <!-- Header -->
+            <div class="mb-8 slide-in">
+              <button onclick="navigateTo('home')" class="btn-hover px-6 py-3 rounded-xl shadow-lg mb-6 text-lg font-bold" style="background: ${secondaryColor}; color: ${primaryColor};">
+                ← Kembali ke Beranda
+              </button>
+              
+              <div class="text-center">
+                <div class="text-7xl mb-4">❓</div>
+                <h1 class="text-4xl md:text-5xl font-bold" style="color: ${primaryColor};">
+                  Cara Menggunakan Website
+                </h1>
+              </div>
+            </div>
+            
+            <!-- Help Content -->
+            <div class="space-y-6">
+              <div class="slide-in p-8 rounded-3xl shadow-lg" style="background: ${secondaryColor};">
+                <div class="flex items-start gap-6">
+                  <div class="text-6xl flex-shrink-0">📘</div>
+                  <div>
+                    <h2 class="text-3xl font-bold mb-3" style="color: ${primaryColor};">Tombol Materi</h2>
+                    <p class="text-xl leading-relaxed" style="color: ${textColor};">
+                      Klik tombol <strong>Materi</strong> untuk membaca pelajaran tentang Rukun Iman dan Kalimat Syahadat. 
+                      Di sini adik-adik bisa belajar dengan gambar dan penjelasan yang mudah dipahami.
+                    </p>
+                  </div>
+                </div>
+              </div>
+              
+              <div class="slide-in p-8 rounded-3xl shadow-lg" style="background: ${secondaryColor}; animation-delay: 0.1s;">
+                <div class="flex items-start gap-6">
+                  <div class="text-6xl flex-shrink-0">🧩</div>
+                  <div>
+                    <h2 class="text-3xl font-bold mb-3" style="color: ${primaryColor};">Tombol Kuis</h2>
+                    <p class="text-xl leading-relaxed" style="color: ${textColor};">
+                      Setelah membaca materi, coba kerjakan <strong>Kuis</strong> untuk menguji pemahaman adik-adik. 
+                      Pilih jawaban yang benar, dan akan ada tanda ✔️ atau ❌ yang muncul.
+                    </p>
+                  </div>
+                </div>
+              </div>
+              
+              <div class="slide-in p-8 rounded-3xl shadow-lg" style="background: ${secondaryColor}; animation-delay: 0.2s;">
+                <div class="flex items-start gap-6">
+                  <div class="text-6xl flex-shrink-0">🏠</div>
+                  <div>
+                    <h2 class="text-3xl font-bold mb-3" style="color: ${primaryColor};">Tombol Kembali</h2>
+                    <p class="text-xl leading-relaxed" style="color: ${textColor};">
+                      Di setiap halaman ada tombol <strong>← Kembali</strong>. Klik tombol ini kalau adik-adik ingin kembali ke halaman sebelumnya.
+                    </p>
+                  </div>
+                </div>
+              </div>
+              
+              <div class="slide-in p-8 rounded-3xl shadow-lg" style="background: ${secondaryColor}; animation-delay: 0.3s;">
+                <div class="flex items-start gap-6">
+                  <div class="text-6xl flex-shrink-0">⭐</div>
+                  <div>
+                    <h2 class="text-3xl font-bold mb-3" style="color: ${primaryColor};">Tips Belajar</h2>
+                    <ul class="text-xl leading-relaxed space-y-2" style="color: ${textColor};">
+                      <li>✨ Baca materi dengan tenang dan teliti</li>
+                      <li>✨ Kalau ada yang belum paham, baca lagi</li>
+                      <li>✨ Kerjakan kuis setelah membaca semua materi</li>
+                      <li>✨ Jangan sedih kalau salah, coba lagi ya!</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+    
+    function renderAdminLogin(config, primaryColor, secondaryColor, textColor, buttonColor) {
+      return `
+        <div class="w-full flex items-center justify-center" style="min-height: 100%; padding: 20px;">
+          <div style="max-width: 500px; width: 100%;">
+            <div class="bounce-in p-10 rounded-3xl shadow-2xl" style="background: ${secondaryColor};">
+              <div class="text-center mb-8">
+                <div class="text-7xl mb-4">🔐</div>
+                <h1 class="text-4xl font-bold" style="color: ${primaryColor};">Login Admin</h1>
+              </div>
+              
+              <form onsubmit="handleAdminLogin(event)" class="space-y-6">
+                <div>
+                  <label class="block text-xl font-bold mb-3" style="color: ${textColor};">Password:</label>
+                  <input 
+                    type="password" 
+                    id="admin-password"
+                    placeholder="Masukkan password admin"
+                    class="w-full p-5 rounded-2xl border-4 text-xl"
+                    style="border-color: ${primaryColor};"
+                    required
+                  />
+                </div>
+                
+                <div id="login-error" class="p-4 rounded-xl text-center font-bold" style="display: none; background: #FEE2E2; color: #DC2626;">
+                </div>
+                
+                <div class="flex gap-4">
+                  <button type="button" onclick="navigateTo('home')" class="flex-1 btn-hover px-6 py-4 rounded-2xl text-xl font-bold" style="background: ${textColor}; color: ${secondaryColor};">
+                    Batal
+                  </button>
+                  <button type="submit" class="flex-1 btn-hover px-6 py-4 rounded-2xl text-xl font-bold" style="background: ${buttonColor}; color: ${secondaryColor};">
+                    Masuk
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+    
+    function renderAdmin(config, primaryColor, secondaryColor, textColor, buttonColor) {
+      const materials = allRecords.filter(r => r.type === 'material');
+      const questions = allRecords.filter(r => r.type === 'question');
+      
+      return `
+        <div class="w-full" style="min-height: 100%; padding: 20px;">
+          <div style="max-width: 1200px; margin: 0 auto;">
+            <!-- Header -->
+            <div class="mb-8 slide-in">
+              <button onclick="logout()" class="btn-hover px-6 py-3 rounded-xl shadow-lg mb-6 text-lg font-bold" style="background: ${secondaryColor}; color: ${primaryColor};">
+                ← Logout
+              </button>
+              
+              <div class="text-center">
+                <div class="text-7xl mb-4">⚙️</div>
+                <h1 class="text-4xl md:text-5xl font-bold" style="color: ${primaryColor};">
+                  Dashboard Admin
+                </h1>
+                <p class="text-xl mt-2" style="color: ${textColor};">
+                  Data tersimpan: ${recordCount} / 999
+                </p>
+              </div>
+            </div>
+            
+            <!-- Tabs -->
+            <div class="flex gap-4 mb-8 flex-wrap justify-center">
+              <button onclick="setAdminTab('materials')" id="tab-materials" class="btn-hover px-8 py-4 rounded-2xl text-xl font-bold" style="background: ${primaryColor}; color: ${secondaryColor};">
+                📘 Kelola Materi
+              </button>
+              <button onclick="setAdminTab('questions')" id="tab-questions" class="btn-hover px-8 py-4 rounded-2xl text-xl font-bold" style="background: ${secondaryColor}; color: ${primaryColor};">
+                🧩 Kelola Soal Kuis
+              </button>
+            </div>
+            
+            <!-- Materials Tab -->
+            <div id="admin-materials" class="space-y-6">
+              <div class="p-8 rounded-3xl shadow-lg" style="background: ${secondaryColor};">
+                <h2 class="text-3xl font-bold mb-6" style="color: ${primaryColor};">➕ Tambah Materi Baru</h2>
+                <form onsubmit="addMaterial(event)" class="space-y-4">
+                  <div>
+                    <label class="block text-xl font-bold mb-2" style="color: ${textColor};">Pilih Bab:</label>
+                    <select id="material-bab" required class="w-full p-4 rounded-xl border-4 text-xl" style="border-color: ${primaryColor};">
+                      ${referenceChapters.map(c => `<option value="${c.id}">${c.emoji} ${c.title}</option>`).join('')}
+                    </select>
+                  </div>
+                  
+                  <div>
+                    <label class="block text-xl font-bold mb-2" style="color: ${textColor};">Judul Materi:</label>
+                    <input type="text" id="material-title" required class="w-full p-4 rounded-xl border-4 text-xl" style="border-color: ${primaryColor};" placeholder="Contoh: Iman kepada Allah SWT"/>
+                  </div>
+                  
+                  <div>
+                    <label class="block text-xl font-bold mb-2" style="color: ${textColor};">Emoji/Ikon (1 karakter):</label>
+                    <input type="text" id="material-emoji" maxlength="2" class="w-full p-4 rounded-xl border-4 text-xl text-center" style="border-color: ${primaryColor};" placeholder="🕌"/>
+                  </div>
+                  
+                  <div>
+                    <label class="block text-xl font-bold mb-2" style="color: ${textColor};">Isi Materi:</label>
+                    <textarea id="material-content" required rows="6" class="w-full p-4 rounded-xl border-4 text-xl" style="border-color: ${primaryColor};" placeholder="Tulis penjelasan materi dengan bahasa yang mudah dipahami anak..."></textarea>
+                  </div>
+                  
+                  <div>
+                    <label class="block text-xl font-bold mb-2" style="color: ${textColor};">Urutan (nomor):</label>
+                    <input type="number" id="material-order" value="1" min="1" required class="w-full p-4 rounded-xl border-4 text-xl" style="border-color: ${primaryColor};"/>
+                  </div>
+                  
+                  <button type="submit" id="add-material-btn" class="btn-hover w-full px-6 py-4 rounded-2xl text-xl font-bold" style="background: ${buttonColor}; color: ${secondaryColor};">
+                    ➕ Tambah Materi
+                  </button>
+                </form>
+              </div>
+              
+              <!-- Existing Materials -->
+              <div class="p-8 rounded-3xl shadow-lg" style="background: ${secondaryColor};">
+                <h2 class="text-3xl font-bold mb-6" style="color: ${primaryColor};">📋 Daftar Materi</h2>
+                ${materials.length === 0 ? `
+                  <p class="text-xl text-center" style="color: ${textColor};">Belum ada materi</p>
+                ` : `
+                  <div class="space-y-4">
+                    ${referenceChapters.map(chapter => {
+                      const chapterMaterials = materials.filter(m => m.bab_id === chapter.id).sort((a, b) => a.order - b.order);
+                      return `
+                        <div class="border-4 rounded-2xl p-6" style="border-color: ${primaryColor};">
+                          <h3 class="text-2xl font-bold mb-4" style="color: ${primaryColor};">${chapter.emoji} ${chapter.title}</h3>
+                          ${chapterMaterials.length === 0 ? `
+                            <p class="text-lg" style="color: ${textColor};">Belum ada materi</p>
+                          ` : `
+                            <div class="space-y-3">
+                              ${chapterMaterials.map(m => `
+                                <div class="flex items-start justify-between gap-4 p-4 rounded-xl" style="background: ${primaryColor}15;">
+                                  <div class="flex-1">
+                                    <div class="flex items-center gap-3 mb-2">
+                                      <span class="text-3xl">${m.image_emoji || '📖'}</span>
+                                      <span class="text-xl font-bold" style="color: ${textColor};">${m.title}</span>
+                                    </div>
+                                    <p class="text-lg line-clamp-2" style="color: ${textColor};">${m.content}</p>
+                                  </div>
+                                  <button onclick="deleteMaterial('${m.__backendId}')" class="btn-hover px-4 py-2 rounded-xl text-lg font-bold flex-shrink-0" style="background: #EF4444; color: white;">
+                                    🗑️ Hapus
+                                  </button>
+                                </div>
+                              `).join('')}
+                            </div>
+                          `}
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                `}
+              </div>
+            </div>
+            
+            <!-- Questions Tab -->
+            <div id="admin-questions" class="space-y-6" style="display: none;">
+              <div class="p-8 rounded-3xl shadow-lg" style="background: ${secondaryColor};">
+                <h2 class="text-3xl font-bold mb-6" style="color: ${primaryColor};">➕ Tambah Soal Kuis</h2>
+                <form onsubmit="addQuestion(event)" class="space-y-4">
+                  <div>
+                    <label class="block text-xl font-bold mb-2" style="color: ${textColor};">Pilih Bab:</label>
+                    <select id="question-bab" required class="w-full p-4 rounded-xl border-4 text-xl" style="border-color: ${primaryColor};">
+                      ${referenceChapters.map(c => `<option value="${c.id}">${c.emoji} ${c.title}</option>`).join('')}
+                    </select>
+                  </div>
+                  
+                  <div>
+                    <label class="block text-xl font-bold mb-2" style="color: ${textColor};">Pertanyaan:</label>
+                    <textarea id="question-text" required rows="3" class="w-full p-4 rounded-xl border-4 text-xl" style="border-color: ${primaryColor};" placeholder="Tulis pertanyaan..."></textarea>
+                  </div>
+                  
+                  <div>
+                    <label class="block text-xl font-bold mb-2" style="color: ${textColor};">Pilihan Jawaban (pisahkan dengan | ):</label>
+                    <input type="text" id="question-options" required class="w-full p-4 rounded-xl border-4 text-xl" style="border-color: ${primaryColor};" placeholder="Jawaban A|Jawaban B|Jawaban C|Jawaban D"/>
+                    <p class="text-sm mt-1" style="color: ${textColor};">Contoh: Allah|Muhammad|Malaikat|Nabi</p>
+                  </div>
+                  
+                  <div>
+                    <label class="block text-xl font-bold mb-2" style="color: ${textColor};">Jawaban yang Benar:</label>
+                    <input type="text" id="question-correct" required class="w-full p-4 rounded-xl border-4 text-xl" style="border-color: ${primaryColor};" placeholder="Tulis jawaban yang benar persis seperti di atas"/>
+                  </div>
+                  
+                  <div>
+                    <label class="block text-xl font-bold mb-2" style="color: ${textColor};">Pesan Jawaban Benar:</label>
+                    <input type="text" id="question-feedback-correct" value="Hebat! Jawabanmu benar! ⭐" class="w-full p-4 rounded-xl border-4 text-xl" style="border-color: ${primaryColor};"/>
+                  </div>
+                  
+                  <div>
+                    <label class="block text-xl font-bold mb-2" style="color: ${textColor};">Pesan Jawaban Salah:</label>
+                    <input type="text" id="question-feedback-wrong" value="Oops, coba lagi ya! 💪" class="w-full p-4 rounded-xl border-4 text-xl" style="border-color: ${primaryColor};"/>
+                  </div>
+                  
+                  <div>
+                    <label class="block text-xl font-bold mb-2" style="color: ${textColor};">Urutan (nomor):</label>
+                    <input type="number" id="question-order" value="1" min="1" required class="w-full p-4 rounded-xl border-4 text-xl" style="border-color: ${primaryColor};"/>
+                  </div>
+                  
+                  <button type="submit" id="add-question-btn" class="btn-hover w-full px-6 py-4 rounded-2xl text-xl font-bold" style="background: ${buttonColor}; color: ${secondaryColor};">
+                    ➕ Tambah Soal
+                  </button>
+                </form>
+              </div>
+              
+              <!-- Existing Questions -->
+              <div class="p-8 rounded-3xl shadow-lg" style="background: ${secondaryColor};">
+                <h2 class="text-3xl font-bold mb-6" style="color: ${primaryColor};">📋 Daftar Soal Kuis</h2>
+                ${questions.length === 0 ? `
+                  <p class="text-xl text-center" style="color: ${textColor};">Belum ada soal kuis</p>
+                ` : `
+                  <div class="space-y-4">
+                    ${referenceChapters.map(chapter => {
+                      const chapterQuestions = questions.filter(q => q.bab_id === chapter.id).sort((a, b) => a.order - b.order);
+                      return `
+                        <div class="border-4 rounded-2xl p-6" style="border-color: ${primaryColor};">
+                          <h3 class="text-2xl font-bold mb-4" style="color: ${primaryColor};">${chapter.emoji} ${chapter.title}</h3>
+                          ${chapterQuestions.length === 0 ? `
+                            <p class="text-lg" style="color: ${textColor};">Belum ada soal</p>
+                          ` : `
+                            <div class="space-y-3">
+                              ${chapterQuestions.map((q, index) => `
+                                <div class="flex items-start justify-between gap-4 p-4 rounded-xl" style="background: ${primaryColor}15;">
+                                  <div class="flex-1">
+                                    <p class="text-xl font-bold mb-2" style="color: ${textColor};">${index + 1}. ${q.question}</p>
+                                    <p class="text-lg" style="color: ${textColor};">✅ ${q.correct_answer}</p>
+                                  </div>
+                                  <button onclick="deleteQuestion('${q.__backendId}')" class="btn-hover px-4 py-2 rounded-xl text-lg font-bold flex-shrink-0" style="background: #EF4444; color: white;">
+                                    🗑️ Hapus
+                                  </button>
+                                </div>
+                              `).join('')}
+                            </div>
+                          `}
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                `}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+    
+    // Navigation
+    function navigateTo(page) {
+      currentPage = page;
+      if (page === 'home') {
+        currentBabId = null;
+        currentQuizBabId = null;
+      }
+      renderCurrentPage();
+      window.scrollTo(0, 0);
+    }
+    
+    function viewBab(babId) {
+      currentBabId = babId;
+      currentPage = 'bab';
+      renderCurrentPage();
+      window.scrollTo(0, 0);
+    }
+    
+    function startQuiz(babId) {
+      currentQuizBabId = babId;
+      quizScore = 0;
+      quizAnswered = [];
+      currentPage = 'quiz';
+      renderCurrentPage();
+      window.scrollTo(0, 0);
+    }
+    
+    function restartQuiz() {
+      quizScore = 0;
+      quizAnswered = [];
+      renderCurrentPage();
+      window.scrollTo(0, 0);
+    }
+    
+    function answerQuestion(questionId, selectedAnswer, correctAnswer, feedbackCorrect, feedbackWrong) {
+      if (quizAnswered.includes(questionId)) return;
+      
+      quizAnswered.push(questionId);
+      const isCorrect = selectedAnswer.trim() === correctAnswer.trim();
+      
+      if (isCorrect) {
+        quizScore++;
+        document.getElementById('quiz-score').textContent = quizScore;
+      }
+      
+      const questionContainer = document.getElementById(`question-${questionId}`);
+      const buttons = questionContainer.querySelectorAll('button');
+      
+      buttons.forEach(btn => {
+        btn.disabled = true;
+        btn.classList.add('opacity-50', 'cursor-not-allowed');
+        
+        if (btn.textContent.includes(selectedAnswer)) {
+          btn.classList.add(isCorrect ? 'correct' : 'wrong');
+        }
+        
+        if (btn.textContent.includes(correctAnswer)) {
+          btn.classList.add('correct');
+        }
+      });
+      
+      const feedbackDiv = document.getElementById(`feedback-${questionId}`);
+      feedbackDiv.style.display = 'block';
+      feedbackDiv.innerHTML = `
+        <div class="p-6 rounded-2xl text-center text-xl font-bold ${isCorrect ? 'bg-green-100' : 'bg-red-100'}">
+          <div class="text-4xl mb-2">${isCorrect ? '✔️' : '❌'}</div>
+          ${isCorrect ? feedbackCorrect : feedbackWrong}
+        </div>
+      `;
+    }
+    
+    // Admin functions
+    function handleAdminLogin(event) {
+      event.preventDefault();
+      const password = document.getElementById('admin-password').value;
+      const errorDiv = document.getElementById('login-error');
+      
+      if (password === 'adminakidah') {
+        isAdmin = true;
+        currentPage = 'admin';
+        renderCurrentPage();
+      } else {
+        errorDiv.textContent = '❌ Password salah! Coba lagi.';
+        errorDiv.style.display = 'block';
+      }
+    }
+    
+    function logout() {
+      isAdmin = false;
+      navigateTo('home');
+    }
+    
+    function setAdminTab(tab) {
+      const materialsTab = document.getElementById('admin-materials');
+      const questionsTab = document.getElementById('admin-questions');
+      const materialsBtn = document.getElementById('tab-materials');
+      const questionsBtn = document.getElementById('tab-questions');
+      
+      const config = window.elementSdk ? window.elementSdk.config : defaultConfig;
+      const primaryColor = config.primary_color || defaultConfig.primary_color;
+      const secondaryColor = config.secondary_color || defaultConfig.secondary_color;
+      
+      if (tab === 'materials') {
+        materialsTab.style.display = 'block';
+        questionsTab.style.display = 'none';
+        materialsBtn.style.background = primaryColor;
+        materialsBtn.style.color = secondaryColor;
+        questionsBtn.style.background = secondaryColor;
+        questionsBtn.style.color = primaryColor;
+      } else {
+        materialsTab.style.display = 'none';
+        questionsTab.style.display = 'block';
+        materialsBtn.style.background = secondaryColor;
+        materialsBtn.style.color = primaryColor;
+        questionsBtn.style.background = primaryColor;
+        questionsBtn.style.color = secondaryColor;
+      }
+    }
+    
+    async function addMaterial(event) {
+      event.preventDefault();
+      
+      if (recordCount >= 999) {
+        showToast('⚠️ Batas maksimal 999 data telah tercapai. Hapus beberapa data terlebih dahulu.', 'error');
+        return;
+      }
+      
+      const btn = document.getElementById('add-material-btn');
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan...';
+      
+      const babId = document.getElementById('material-bab').value;
+      const title = document.getElementById('material-title').value;
+      const emoji = document.getElementById('material-emoji').value;
+      const content = document.getElementById('material-content').value;
+      const order = parseInt(document.getElementById('material-order').value);
+      
+      const material = {
+        id: Date.now().toString(),
+        type: 'material',
+        bab_id: babId,
+        title: title,
+        content: content,
+        image_emoji: emoji,
+        order: order
+      };
+      
+      const result = await window.dataSdk.create(material);
+      
+      btn.disabled = false;
+      btn.textContent = '➕ Tambah Materi';
+      
+      if (result.isOk) {
+        document.getElementById('material-title').value = '';
+        document.getElementById('material-emoji').value = '';
+        document.getElementById('material-content').value = '';
+        showToast('✅ Materi berhasil ditambahkan!', 'success');
+      } else {
+        showToast('❌ Gagal menambahkan materi. Coba lagi.', 'error');
+      }
+    }
+    
+    async function deleteMaterial(backendId) {
+      const record = allRecords.find(r => r.__backendId === backendId);
+      if (!record) return;
+      
+      const confirmDelete = confirm(`Hapus materi "${record.title}"?`);
+      if (!confirmDelete) return;
+      
+      const result = await window.dataSdk.delete(record);
+      
+      if (result.isOk) {
+        showToast('✅ Materi berhasil dihapus!', 'success');
+      } else {
+        showToast('❌ Gagal menghapus materi.', 'error');
+      }
+    }
+    
+    async function addQuestion(event) {
+      event.preventDefault();
+      
+      if (recordCount >= 999) {
+        showToast('⚠️ Batas maksimal 999 data telah tercapai. Hapus beberapa data terlebih dahulu.', 'error');
+        return;
+      }
+      
+      const btn = document.getElementById('add-question-btn');
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan...';
+      
+      const babId = document.getElementById('question-bab').value;
+      const questionText = document.getElementById('question-text').value;
+      const options = document.getElementById('question-options').value;
+      const correct = document.getElementById('question-correct').value;
+      const feedbackCorrect = document.getElementById('question-feedback-correct').value;
+      const feedbackWrong = document.getElementById('question-feedback-wrong').value;
+      const order = parseInt(document.getElementById('question-order').value);
+      
+      const question = {
+        id: Date.now().toString(),
+        type: 'question',
+        bab_id: babId,
+        question: questionText,
+        options: options,
+        correct_answer: correct,
+        feedback_correct: feedbackCorrect,
+        feedback_wrong: feedbackWrong,
+        order: order
+      };
+      
+      const result = await window.dataSdk.create(question);
+      
+      btn.disabled = false;
+      btn.textContent = '➕ Tambah Soal';
+      
+      if (result.isOk) {
+        document.getElementById('question-text').value = '';
+        document.getElementById('question-options').value = '';
+        document.getElementById('question-correct').value = '';
+        showToast('✅ Soal berhasil ditambahkan!', 'success');
+      } else {
+        showToast('❌ Gagal menambahkan soal. Coba lagi.', 'error');
+      }
+    }
+    
+    async function deleteQuestion(backendId) {
+      const record = allRecords.find(r => r.__backendId === backendId);
+      if (!record) return;
+      
+      const confirmDelete = confirm(`Hapus soal ini?`);
+      if (!confirmDelete) return;
+      
+      const result = await window.dataSdk.delete(record);
+      
+      if (result.isOk) {
+        showToast('✅ Soal berhasil dihapus!', 'success');
+      } else {
+        showToast('❌ Gagal menghapus soal.', 'error');
+      }
+    }
+    
+    function showToast(message, type) {
+      const toast = document.createElement('div');
+      toast.className = 'fixed bottom-8 left-1/2 transform -translate-x-1/2 px-8 py-4 rounded-2xl shadow-2xl text-xl font-bold z-50 bounce-in';
+      toast.style.background = type === 'success' ? '#10B981' : '#EF4444';
+      toast.style.color = 'white';
+      toast.textContent = message;
+      
+      document.body.appendChild(toast);
+      
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translate(-50%, 20px)';
+        toast.style.transition = 'all 0.3s ease';
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+    
+    // Start the app
+    initializeApp();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9b039c63720d1e38',t:'MTc2NjExMjgyMC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
